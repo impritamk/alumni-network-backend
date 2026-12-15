@@ -90,15 +90,23 @@ async function sendOtpEmail(email, otp) {
   }
 }
 
+const formatEmailHtml = (text = "") =>
+  String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n/g, "<br>");
+
 async function sendNotificationEmail(email, name, subject, content) {
   try {
     // 👇 THIS IS THE FORMAT OF THE EMAIL 👇
     const emailHtml = `
     <div style="font-family: 'Inter', Helvetica, Arial, sans-serif; padding: 30px; background-color: #f8fafc;">
       <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; padding: 30px; border-radius: 8px;">
-        <h2 style="color: #0f172a; margin-top: 0;">Hi ${name},</h2>
+        <h2 style="color: #0f172a; margin-top: 0;">Hi ${formatEmailHtml(name)},</h2>
         
-        <p style="color: #475569; font-size: 16px; line-height: 1.6;">${content}</p>
+        <p style="color: #475569; font-size: 16px; line-height: 1.6;">${formatEmailHtml(content)}</p>
         
         <a href="${process.env.FRONTEND_URL}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 15px; font-weight: bold;">
           Open ConnectAlumni
@@ -118,6 +126,7 @@ async function sendNotificationEmail(email, name, subject, content) {
     console.error("❌ Notification Error:", err.message); 
   }
 }
+
 
 const verifyToken = (req, res, next) => {
   const auth = req.headers.authorization;
