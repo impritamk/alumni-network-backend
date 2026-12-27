@@ -1,6 +1,7 @@
 const express = require("express");
 const axios = require("axios");
 const cron = require("node-cron");
+const { buildNotificationEmail } = require("../utils/emailTemplates");
 
 const router = express.Router();
 
@@ -108,42 +109,15 @@ const AUTO_EMAIL_TEMPLATES = [
   { key: "century_template", subject: "💯 Template #100: Stay connected with Connect Alumni", content: "Here's to staying connected with your batchmates, seniors, and juniors—log in anytime to see what's new!" }
 ];
 
-function escapeHtml(str = "") {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 async function sendAutoEmail(email, name, subject, content) {
-  const safeName = escapeHtml(name || "Alumni");
-
-  // Splits text by double-newlines into properly spaced paragraphs
-  const formattedBody = escapeHtml(content)
-    .split(/\n\s*\n/)
-    .map(
-      (paragraph) =>
-        `<p style="color: #475569; font-size: 16px; line-height: 1.6; margin: 0 0 16px 0;">${paragraph.replace(/\n/g, "<br/>")}</p>`
-    )
-    .join("");
-
-  const emailHtml = `
-    <div style="font-family: 'Inter', Helvetica, Arial, sans-serif; padding: 30px; background-color: #f8fafc;">
-      <div style="max-width: 500px; margin: 0 auto; background-color: #ffffff; padding: 30px; border-radius: 8px; border: 1px solid #e2e8f0;">
-        <h2 style="color: #0f172a; margin-top: 0; margin-bottom: 16px;">Hi ${safeName},</h2>
-        ${formattedBody}
-        <a href="${process.env.FRONTEND_URL}" style="display: inline-block; background-color: #2563eb; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 8px; font-weight: bold;">
-          Open ConnectAlumni
-        </a>
-
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0 16px 0;" />
-        <p style="color: #94a3b8; font-size: 12px; line-height: 1.5; margin: 0;">
-        This is an automated notification sent to keep our database and platform active and available. Please do not reply to this email, as this mailbox is not monitored.
-        </p>
-      </div>
-    </div>
-  `;
+  const { htmlContent, textContent } = buildNotificationEmail({
+    name,
+    content,
+    ctaUrl: process.env.FRONTEND_URL,
+    ctaText: "Open ConnectAlumni",
+    footerNote:
+      "This is an automated notification sent to keep our database and platform active and available. Please do not reply to this email, as this mailbox is not monitored.",
+  });
 
   await axios.post(
     "https://api.brevo.com/v3/smtp/email",
@@ -151,7 +125,8 @@ async function sendAutoEmail(email, name, subject, content) {
       sender: { email: process.env.FROM_EMAIL, name: "Connect Alumni (No-Reply)" },
       to: [{ email }],
       subject,
-      htmlContent: emailHtml
+      htmlContent,
+      textContent
     },
     { headers: { "api-key": process.env.BREVO_API_KEY } }
   );
